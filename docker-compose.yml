@@ -1,0 +1,36 @@
+services:
+  db:
+    image: mariadb:11.8
+    container_name: dailyjournal-db
+    environment:
+      # MariaDB = database yang sama dengan bawaan XAMPP.
+      # Root tanpa password, sama seperti default XAMPP di modul dosen
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+      MARIADB_DATABASE: webdailyjournal
+      TZ: Asia/Jakarta
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: ./docker/php
+    container_name: dailyjournal-web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mariadb_data:
